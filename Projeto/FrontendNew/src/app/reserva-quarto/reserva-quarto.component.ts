@@ -9,6 +9,7 @@ import { Morada } from 'src/morada';
 import { CartaoMBService } from '../cartao-mb.service';
 import { CartaoMB } from 'src/cartaoMB';
 import { Reserva } from 'src/reserva';
+import { calcularPreco } from '../reservas.util';
 
 @Component({
   selector: 'app-reserva-quarto',
@@ -147,7 +148,6 @@ export class ReservaQuartoComponent implements OnInit {
   @HostListener('window:resize', ['$event'])
   getScreenSize(event?) {
         this.screenWidth = window.innerWidth;
-        console.log(this.screenWidth);
   }
 
   userAtualCheck(){
@@ -162,6 +162,11 @@ export class ReservaQuartoComponent implements OnInit {
           this.foto = this.quartos[i].foto;
           this.quartoSelecionado = this.quartos[i];
         }
+      }
+      if(!this.quartoSelecionado && this.quartos.length > 0){
+        // Sem quarto escolhido (ou escolhido noutro hotel): comeca no primeiro
+        this.datasQuartoForm.controls['quartoInicial'].setValue(this.quartos[0].tipo);
+        this.mudaQuarto(this.quartos[0].tipo);
       }
     });
   }
@@ -211,13 +216,15 @@ export class ReservaQuartoComponent implements OnInit {
   pagamentoN(){
     this.dadosCliente = false;
     this.pagamento = true;
-    this.cartaoMBService.getCartaoEmail(this.cliente.email).subscribe(listCartao => {
-      this.cartoes = listCartao as [];
-    })
+    this.getCartoes();
   }
 
 
   finalN(){
+    if(!this.cartaoId){
+      alert("Escolha um cartão!");
+      return;
+    }
     this.cartaoIdFinal = this.cartaoId;
     sessionStorage.setItem('cartaoReserva',this.cartaoIdFinal);
     this.cartaoMBService.getCartao(sessionStorage.getItem('cartaoReserva')).subscribe(results =>{
@@ -270,18 +277,17 @@ export class ReservaQuartoComponent implements OnInit {
     this.reserva.telefoneReserva = sessionStorage.getItem('numeroReserva');
     this.reserva.nifReserva = sessionStorage.getItem('nifReserva');
     this.reserva.preco = this.precoFinal;
-    console.log(this.reserva);
     this.userService.createReserva(this.reserva).subscribe(result => {
-      if(result.message = "success"){
+      if(result.message === "success"){
         this.fazerReservaSucesso = true;
       }else{
         this.erroFazerReserva = true;
       }
     });
     /**** Apagar dados reserva *****/
-    sessionStorage.removeItem('checkInR');
-    sessionStorage.removeItem('checkOutR');
-    sessionStorage.removeItem('quartoR');
+    localStorage.removeItem('checkInR');
+    localStorage.removeItem('checkOutR');
+    localStorage.removeItem('quartoR');
     sessionStorage.removeItem('cartaoReserva');
     sessionStorage.removeItem('moradaReserva');
     sessionStorage.removeItem('emailReserva');
@@ -289,9 +295,6 @@ export class ReservaQuartoComponent implements OnInit {
     sessionStorage.removeItem('indicativoReserva');
     sessionStorage.removeItem('numeroReserva');
     sessionStorage.removeItem('nifReserva');
-    this.datasQuartoForm.reset();
-    this.createMorada.reset();
-    this.createCartao.reset();
   }
 
   changeErroReserva(){
@@ -305,11 +308,9 @@ export class ReservaQuartoComponent implements OnInit {
   }
 
   compareTwoDates(){
-    if(new Date(this.datasQuartoForm.controls['checkOutInicial'].value)<new Date(this.datasQuartoForm.controls['checkInInicial'].value)){
-       return false;
-    }else{
-      return true;
-    }
+    const checkIn = new Date(this.datasQuartoForm.controls['checkInInicial'].value);
+    const checkOut = new Date(this.datasQuartoForm.controls['checkOutInicial'].value);
+    return checkIn > new Date() && checkIn < checkOut;
   }
 
   changeStateDateErro(){
@@ -325,60 +326,40 @@ export class ReservaQuartoComponent implements OnInit {
   }
 
   getCliente(){
+    if(!localStorage.getItem('userAtual')){
+      return;
+    }
     this.userService.getUser(localStorage.getItem('userAtual')).subscribe(user => {
       this.cliente = user[0];
-      this.userService.getUserMoradas(this.cliente.email).subscribe(listMorada => {
-        this.moradas = listMorada as [];
-      })
-      if(sessionStorage.getItem('indicativoReserva') === null){
-        sessionStorage.setItem('indicativoReserva', '');
+      if(!this.cliente){
+        return;
       }
-      if(sessionStorage.getItem('numeroReserva') === null){
-        sessionStorage.setItem('numeroReserva', '');
-      }
-      if(sessionStorage.getItem('nifReserva') === null){
-        sessionStorage.setItem('nifReserva', '');
-      }
-        this.userService.getUser(localStorage.getItem('userAtual')).subscribe(user => {
-        var clienteAtual = user[0] as User;
-        this.updateForm = this.formBuilder.group({
-        nomeUpdate: this.formBuilder.control(clienteAtual.nome),
-        emailUpdate: this.formBuilder.control(clienteAtual.email),
-        indicativoUpdate: this.formBuilder.control(clienteAtual.indicativo),
-        telefoneUpdate: this.formBuilder.control(clienteAtual.telefone),
-        nifUpdate: this.formBuilder.control(clienteAtual.nif),
-      })
+      this.getMoradas();
+      this.updateForm = this.formBuilder.group({
+        nomeUpdate: this.formBuilder.control(this.cliente.nome),
+        emailUpdate: this.formBuilder.control(this.cliente.email),
+        indicativoUpdate: this.formBuilder.control(this.cliente.indicativo),
+        telefoneUpdate: this.formBuilder.control(this.cliente.telefone),
+        nifUpdate: this.formBuilder.control(this.cliente.nif),
       });
-      this.moradaId = sessionStorage.getItem('moradaReserva');
-      this.moradaIdFinal = sessionStorage.getItem('moradaReserva');
-      this.cartaoId = sessionStorage.getItem('cartaoReserva');
-      this.cartaoIdFinal = sessionStorage.getItem('cartaoReserva');
-    }); 
+    });
+  }
+
+  getMoradas(){
+    this.userService.getUserMoradas(this.cliente.email).subscribe(listMorada => {
+      this.moradas = listMorada as [];
+    });
+  }
+
+  getCartoes(){
+    this.cartaoMBService.getCartaoEmail(this.cliente.email).subscribe(listCartao => {
+      this.cartoes = listCartao as [];
+    });
   }
 
   calcularPreco(){
-    var dates = [],
-      currentDate = new Date(this.checkIn),
-      addDays = function(days) {
-        var date = new Date(this.valueOf());
-        date.setDate(date.getDate() + days);
-        return date;
-      };
-    while (currentDate <=  new Date(this.checkOut)) {
-      dates.push(currentDate);
-      currentDate = addDays.call(currentDate, 1);
-    }
-    var preco = 0;
-    for(let i = 0; i < dates.length-1; i++){
-      if((dates[i].getDate() >= 15 && dates[i].getMonth() >= 1) && (dates[i].getDate() <= 31  && dates[i].getMonth() <= 5) || (dates[i].getDate() >= 30 && dates[i].getMonth() >= 9) && (dates[i].getDate() <= 15  && dates[i].getMonth() <= 12)){
-        preco += this.quartoSelecionado.precoBaixa;
-      }else{
-        preco += this.quartoSelecionado.precoAlta;
-      }
-    }
-    this.precoFinal = preco;
+    this.precoFinal = calcularPreco(this.quartoSelecionado, this.checkIn, this.checkOut);
   }
-
 
   updateClienteReserva(updateData){
     //Update Form Data  
@@ -405,11 +386,10 @@ export class ReservaQuartoComponent implements OnInit {
     this.morada.userEmail = localStorage.getItem('userAtual');
     this.createMorada.reset();
 
-    console.log(this.morada);
   
     this.userService.createMorada(this.morada).subscribe(result => {
       if(result.message === "success"){
-        window.location.href = 'hoteisPSI/' + sessionStorage.getItem('hotelNome')+'/reservar';
+        this.getMoradas();
       }else{
         alert("Ocorreu um erro a criar a morada!");
       }
@@ -433,7 +413,7 @@ export class ReservaQuartoComponent implements OnInit {
   
     this.cartaoMBService.createCartao(this.cartaoMB).subscribe(result => {
       if(result.message === "success"){
-        window.location.href = 'hoteisPSI/' + sessionStorage.getItem('hotelNome')+'/reservar';
+        this.getCartoes();
       }else{
         alert("Ocorreu um erro a criar o cartao!");
       }

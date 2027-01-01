@@ -1,15 +1,13 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class QuartoService {
 
-  //appserver
-  //baseUrl = 'http://appserver.alunos.di.fc.ul.pt:3071/catalog/';
-  //locahost
-  baseUrl = 'http://localhost:3071/catalog/';
+  baseUrl = environment.apiUrl;
   quartosUrl = this.baseUrl + 'quartos';
   instanceUrl = this.baseUrl + 'quartoInstance/';
 
@@ -21,7 +19,6 @@ export class QuartoService {
 
   getInstances(id){
     const url = this.instanceUrl + id;
-    console.log(url);
     return this.http.get(url);
   }
 

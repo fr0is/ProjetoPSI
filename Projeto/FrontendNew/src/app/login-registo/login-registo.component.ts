@@ -53,7 +53,6 @@ export class LoginRegistoComponent implements OnInit {
   @HostListener('window:resize', ['$event'])
   getScreenSize(event?) {
         this.screenWidth = window.innerWidth;
-        console.log(this.screenWidth);
   }
 
   changeForm(){
@@ -70,7 +69,7 @@ export class LoginRegistoComponent implements OnInit {
       if(!user[0]){
         this.userService.createUser(this.userR).subscribe(result => {
           this.errorMessage = result.message;
-          alert("User registado!")
+          alert(result.message === 'success' ? 'User registado!' : 'Não foi possível registar: ' + result.message);
         });
       }else{
         alert("Email em Uso");
@@ -94,7 +93,8 @@ export class LoginRegistoComponent implements OnInit {
           localStorage.setItem('userAtual',user[0].email);
           localStorage.removeItem('cliente');
           localStorage.setItem('cliente','t');
-          this.router.navigate(['hoteisPSI/',sessionStorage.getItem('hotelNome')]);
+          const hotelNome = sessionStorage.getItem('hotelNome');
+          this.router.navigate(hotelNome ? ['/hoteisPSI', hotelNome] : ['/hoteisPSI']);
         }
       }
     });

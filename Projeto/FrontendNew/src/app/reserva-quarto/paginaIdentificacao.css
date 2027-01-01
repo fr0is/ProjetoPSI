@@ -223,7 +223,7 @@
 
 #r8-balloon-radio-group-wrapper label::after {
     display: block;
-    content: attr(for);
+    content: '';
 }
 
 #r8-balloon-radio-group-wrapper .r8-radio-float:not([disabled]):hover {

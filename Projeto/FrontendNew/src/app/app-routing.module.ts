@@ -14,12 +14,14 @@ import { ClienteDadosComponent } from './cliente-dados/cliente-dados.component';
 import { ClienteReservasComponent } from './cliente-reservas/cliente-reservas.component';
 import { ReservaQuartoComponent } from './reserva-quarto/reserva-quarto.component';
 
+import { HotelGuard } from './hotel.guard';
+import { LoginGuard } from './login.guard';
 
 const routes: Routes = [
   { path: '', redirectTo: '/hoteisPSI', pathMatch: 'full' },
   { path: 'hoteisPSI', component: HomePageComponent },
   { path: 'hoteisPSI/login-registo', component: LoginRegistoComponent},
-  { path: 'hoteisPSI/:nomeHotel', component: HotelComponent,
+  { path: 'hoteisPSI/:nomeHotel', component: HotelComponent, canActivate: [HotelGuard],
   children: [
     {
       path: '', // child route path
@@ -43,7 +45,8 @@ const routes: Routes = [
     },
     {
       path: 'cliente',
-      component: ClienteComponent, 
+      component: ClienteComponent,
+      canActivate: [LoginGuard],
       children: [
         {
           path: '',
@@ -60,6 +63,7 @@ const routes: Routes = [
       component: ReservaQuartoComponent
     },
   ]},
+  { path: '**', redirectTo: '/hoteisPSI' },
 ];
 
 @NgModule({

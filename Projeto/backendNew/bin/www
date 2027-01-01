@@ -87,4 +87,22 @@ function onListening() {
         'pipe ' + addr :
         'port ' + addr.port;
     debug('Listening on ' + bind);
+    console.log('Backend a correr em ' + bind);
+}
+
+/**
+ * Encerrar o servidor de forma limpa (Ctrl+C ou kill).
+ */
+
+var mongoose = require('mongoose');
+
+process.on('SIGTERM', shutDown);
+process.on('SIGINT', shutDown);
+
+function shutDown() {
+    console.log('A encerrar o servidor...');
+    // Se alguma ligacao ficar presa, forca a saida
+    setTimeout(() => process.exit(1), 5000).unref();
+    server.close(() => mongoose.connection.close(false, () => process.exit(0)));
+    if (server.closeIdleConnections) { server.closeIdleConnections(); }
 }

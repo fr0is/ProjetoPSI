@@ -17,7 +17,7 @@ export class StickyBarComponent implements OnInit {
   elementPosition: any;
   quartos: Quarto[] = [];
   totalQuartos = 0;
-  precoMaisBaixo = 500;
+  precoMaisBaixo = 0;
 
 
   constructor(  private hotelService: HotelService ) { }
@@ -44,14 +44,9 @@ export class StickyBarComponent implements OnInit {
    showQuartos() {
      this.hotelService.getHotelQuartos(sessionStorage.getItem("hotelAtual")).subscribe(quartoList => {
        this.quartos = quartoList as Quarto[];
+       this.totalQuartos = this.quartos.reduce((total, quarto) => total + quarto.nrQuartos, 0);
+       this.precoMaisBaixo = Math.min(...this.quartos.map(quarto => quarto.precoBaixa));
      });
    }
-
-   countQuarto(item: Quarto){
-    this.totalQuartos += item.nrQuartos;
-    if(this.precoMaisBaixo > item.precoBaixa){
-      this.precoMaisBaixo = item.precoBaixa;
-    }
- }
 
 }

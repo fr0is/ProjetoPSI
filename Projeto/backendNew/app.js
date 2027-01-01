@@ -15,45 +15,12 @@ var app = express();
 
 app.get('/', (req, res) => res.json({ ping: true }));
 
-//const server = app.listen(3071, () => console.log('Running…'));
-const server = app.listen(3000, () => console.log('Running…'));
-
-process.on('SIGTERM', shutDown);
-process.on('SIGINT', shutDown);
-
-let connections = [];
-
-server.on('connection', connection => {
-    connections.push(connection);
-    connection.on('close', () => connections = connections.filter(curr => curr !== connection));
-});
-
-function shutDown() {
-    console.log('Received kill signal, shutting down gracefully');
-    server.close(() => {
-        console.log('Closed out remaining connections');
-        process.exit(0);
-    });
-
-    setTimeout(() => {
-        console.error('Could not close connections in time, forcefully shutting down');
-        process.exit(1);
-    }, 10000);
-
-    connections.forEach(curr => curr.end());
-    setTimeout(() => connections.forEach(curr => curr.destroy()), 5000);
-}
-
-
 // Set up mongoose connection
 var mongoose = require('mongoose');
-//Para correr no appserver
-//var dev_db_url = 'mongodb://psi021:psi021@localhost:27017/psi021?retryWrites=true&authSource=psi021';
-//Correr no PC
-var dev_db_url = 'mongodb+srv://teste:Tonitoni12@cluster0.ufbkk.mongodb.net/local_library?retryWrites=true&w=majority';
-var mongoDB = process.env.MONGODB_URI || dev_db_url;
-mongoDB = dev_db_url;
-mongoose.connect(mongoDB, { useNewUrlParser: true });
+// Define MONGODB_URI para usar outra base de dados (ver README).
+var mongoDB = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/psi';
+mongoose.connect(mongoDB, { useNewUrlParser: true, useUnifiedTopology: true })
+    .catch(() => {}); // o erro e' mostrado pelo evento 'error' abaixo
 mongoose.Promise = global.Promise;
 var db = mongoose.connection;
 db.on('error', console.error.bind(console, 'MongoDB connection error:'));
@@ -82,6 +49,9 @@ app.use(function(req, res, next) {
 
 // error handler
 app.use(function(err, req, res, next) {
+    // Um id mal formado e' o mesmo que nao existir
+    if (err.name === 'CastError') { err = createError(404); }
+
     // set locals, only providing error in development
     res.locals.message = err.message;
     res.locals.error = req.app.get('env') === 'development' ? err : {};

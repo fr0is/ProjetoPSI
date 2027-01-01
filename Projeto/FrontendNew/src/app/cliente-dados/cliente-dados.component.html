@@ -1,12 +1,12 @@
 <div class="apagarCartao" id="apagarCartao">
     <div *ngIf="apagar" class="alert">
-        <a class="closebtn" onclick="this.parentElement.style.display='none';" href={{this.link}} (click)="apagarCartaoFechar()">&times;</a> Cartão apagado com sucesso!
+        <a class="closebtn" onclick="this.parentElement.style.display='none';" (click)="apagarCartaoFechar()">&times;</a> Cartão apagado com sucesso!
     </div>
 </div>
 
 <div class="apagarCartao" id="apagarCartao">
     <div *ngIf="apagarM" class="alert">
-        <a class="closebtn" onclick="this.parentElement.style.display='none';" href={{this.link}} (click)="apagarMoradaFechar()">&times;</a> Morada apagada com sucesso!
+        <a class="closebtn" onclick="this.parentElement.style.display='none';" (click)="apagarMoradaFechar()">&times;</a> Morada apagada com sucesso!
     </div>
 </div>
 
@@ -24,7 +24,7 @@
                 <a id="deleteM"><img id="deleteMorada" (click)="apagarMorada(morada)" src="assets/Imagens/Icones/delete.png"></a>
             </div>
         </div>
-        <a id="criar" (click)="criarMorada()" href="hoteisPSI/{{this.hotel.nome}}/cliente#criarMorada"><img id="botaoAdicionar" src="assets/Imagens/Icones/addButton.png"></a>
+        <a id="criar" (click)="criarMorada()"><img id="botaoAdicionar" src="assets/Imagens/Icones/addButton.png"></a>
     </div>
 </div>
 <div class="container">
@@ -34,7 +34,7 @@
             <div id="cartoes" *ngFor="let cartao of this.cartoes">
                 <div class="card">
                     <div class="card__front card__part">
-                        <img class="card__front-square card__square" src="https://image.ibb.co/cZeFjx/little_square.png">
+                        <img class="card__front-square card__square" src="assets/Imagens/Icones/chip.svg">
                         <p class="card_numer">{{cartao.numero[0]}}{{cartao.numero[1]}}{{cartao.numero[2]}}{{cartao.numero[3]}} {{cartao.numero[4]}}{{cartao.numero[5]}}{{cartao.numero[6]}}{{cartao.numero[7]}} {{cartao.numero[8]}}{{cartao.numero[9]}}{{cartao.numero[10]}}{{cartao.numero[11]}}
                             {{cartao.numero[12]}}{{cartao.numero[13]}}{{cartao.numero[14]}}{{cartao.numero[15]}}
                         </p>
@@ -53,13 +53,13 @@
                             <div class="card__secret">
                                 <p class="card__secret--last">{{cartao.cvv}}</p>
                             </div>
-                            <img class="card__back-square card__square" src="https://image.ibb.co/cZeFjx/little_square.png">
+                            <img class="card__back-square card__square" src="assets/Imagens/Icones/chip.svg">
                         </div>
                     </div>
                 </div>
                 <a id="delete"><img id="deleteCard" (click)="apagarCartao(cartao)" src="assets/Imagens/Icones/delete.png"></a>
             </div>
-            <a id="criar" (click)="criarCartao()" href="hoteisPSI/{{this.hotel.nome}}/cliente#criarCartao"><img id="botaoAdicionar" src="assets/Imagens/Icones/addButton.png">
+            <a id="criar" (click)="criarCartao()"><img id="botaoAdicionar" src="assets/Imagens/Icones/addButton.png">
             </a>
         </div>
     </div>
@@ -69,7 +69,7 @@
     <div id="criarCartaoContainer">
         <form ngNativeValidate [formGroup]="createCartao" (ngSubmit)="create(createCartao.value)">
             <div id="frontCard">
-                <img class="cartaoIcone" src="https://image.ibb.co/cZeFjx/little_square.png">
+                <img class="cartaoIcone" src="assets/Imagens/Icones/chip.svg">
                 <div id="nrCartaoContainer">
                     <input class="nrCartao" placeholder="4330" type="text" pattern="[0-9]{4}" formControlName="numeroCartao1" required/>
                     <input class="nrCartao" placeholder="2320" type="text" pattern="[0-9]{4}" formControlName="numeroCartao2" required/>
@@ -79,14 +79,14 @@
                 <div id="bottomCardFront">
                     <div id="holder">
                         <span class="card__label">Card holder</span>
-                        <input id="cardHolder" placeholder="Rui Barbo" type="text" pattern="[a-zA-Z./]{1,.}" formControlName="nomeCartao" required/>
+                        <input id="cardHolder" placeholder="Rui Barbo" type="text" pattern="[A-Za-zÀ-ÿ'.\- ]{2,60}" formControlName="nomeCartao" required/>
                     </div>
                     <div id="dataValidade">
                         <div>
                             <span class="card__label">VALIDO ATÉ</span>
                         </div>
-                        <input id="mesCartao" placeholder="MM" type="text" pattern="[0]{1}[0-9]{1}|11|12" formControlName="dataCartaoMes" required/><span id="anoCartao">/</span>
-                        <input id="anoCartao" placeholder="YY" type="text" pattern="[1-9]{2}" formControlName="dataCartaoAno" required/>
+                        <input id="mesCartao" placeholder="MM" type="text" pattern="0[1-9]|1[0-2]" formControlName="dataCartaoMes" required/><span id="anoCartao">/</span>
+                        <input id="anoCartao" placeholder="YY" type="text" pattern="[0-9]{2}" formControlName="dataCartaoAno" required/>
                     </div>
                 </div>
             </div>
@@ -97,11 +97,11 @@
                     <div class="card__secret"></div>
                     <input id="cvv" type="text" placeholder="345" pattern="[0-9]{3}" formControlName="cvvCartao" required/>
                 </div>
-                <img class="backSquare" src="https://image.ibb.co/cZeFjx/little_square.png">
+                <img class="backSquare" src="assets/Imagens/Icones/chip.svg">
             </div>
             <div id="botoes">
                 <button id="criarButton" type="submit" class="submit"><img id="botaoYesCreate" src="assets/Imagens/Icones/addGreenButton.png"></button>
-                <button id="cancelarButton" type="submit" (click)="criarCartao();" class="submit"><img id="botaoCancelCreate" src="assets/Imagens/Icones/cancelButton.png"></button>
+                <button id="cancelarButton" type="button" (click)="criarCartao();" class="submit"><img id="botaoCancelCreate" src="assets/Imagens/Icones/cancelButton.png"></button>
             </div>
         </form>
     </div>
@@ -130,7 +130,7 @@
             </div>
             <div id="botoesM">
                 <button id="criarButton" type="submit" class="submit"><img id="botaoYesCreate" src="assets/Imagens/Icones/addGreenButton.png"></button>
-                <button id="cancelarButton" type="submit" (click)="criarMorada();" class="submit"><img id="botaoCancelCreate" src="assets/Imagens/Icones/cancelButton.png"></button>
+                <button id="cancelarButton" type="button" (click)="criarMorada();" class="submit"><img id="botaoCancelCreate" src="assets/Imagens/Icones/cancelButton.png"></button>
             </div>
         </form>
     </div>

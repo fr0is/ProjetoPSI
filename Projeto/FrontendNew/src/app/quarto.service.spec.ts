@@ -1,12 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 
 import { QuartoService } from './quarto.service';
+import { TEST_IMPORTS } from './testing';
 
 describe('QuartoService', () => {
   let service: QuartoService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({});
+    TestBed.configureTestingModule({ imports: TEST_IMPORTS });
     service = TestBed.inject(QuartoService);
   });
 

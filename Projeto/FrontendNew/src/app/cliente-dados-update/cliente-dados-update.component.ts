@@ -41,7 +41,6 @@ export class ClienteDadosUpdateComponent implements OnInit {
 
   password(){
     this.show = !this.show;
-    console.log(this.show);
   }
 
   getCliente(){
@@ -60,7 +59,6 @@ export class ClienteDadosUpdateComponent implements OnInit {
 
 
   updateCliente(updateData){
-    console.log("iniciou update")
     //Update Form Data  
     this.clienteUpdate.nome = updateData.nomeUpdate;
     this.clienteUpdate.email = updateData.emailUpdate;
@@ -70,11 +68,14 @@ export class ClienteDadosUpdateComponent implements OnInit {
     this.clienteUpdate.nif = updateData.nifUpdate;
     //Data que nao muda
     this.clienteUpdate._id = this.cliente._id;
-    localStorage.setItem('userAtual', updateData.emailUpdate);
-    this.updateForm.reset();
 
     this.userService.updateUser(this.clienteUpdate).subscribe(result => {
       this.errorMessage = result.message;
+      if (result.message !== 'success') {
+        alert(result.message === 'Email em uso' ? 'Email em uso' : 'Ocorreu um erro a atualizar os dados!');
+        return;
+      }
+      localStorage.setItem('userAtual', updateData.emailUpdate);
       window.location.href = 'hoteisPSI/' + sessionStorage.getItem('hotelNome')+'/cliente';
     });
   }

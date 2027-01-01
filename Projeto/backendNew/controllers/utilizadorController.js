@@ -1,122 +1,74 @@
 var Utilizador = require('../models/utilizador');
+var CartaoMB = require('../models/cartaoMB');
+var Morada = require('../models/morada');
+var Reserva = require('../models/reserva');
 
-const { body, validationResult } = require('express-validator/check');
-const { sanitizeBody } = require('express-validator/filter');
-
-var async = require('async');
+const { body, validationResult } = require('express-validator');
 
 exports.utilizador_get = function(req, res, next) {
     Utilizador.find({ 'email': req.params.email })
         .exec(function(err, user) {
             if (err) { return next(err); }
             res.json(user);
-        })
+        });
 };
+
+const validarUtilizador = ['nome', 'email', 'password']
+    .map(campo => body(campo, campo + ' must not be empty.').trim().isLength({ min: 1 }));
 
 // Handle Utilizador create.
 exports.utilizador_create = [
-
-    // Validate fields.
-    body('nome', 'Nome must not be empty.').isLength({ min: 1 }).trim(),
-    body('email', 'Email must not be empty.').isLength({ min: 1 }).trim(),
-    body('password', 'Password must not be empty.').isLength({ min: 1 }).trim(),
-
-    // Sanitize fields.
-    sanitizeBody('*').escape(),
-    // Process request after validation and sanitization.
-    (req, res, next) => {
-
-        // Extract the validation errors from a request.
-        const errors = validationResult(req);
-
-        // Create a Utilizador object with escaped and trimmed data.
-        var utilizador = new Utilizador({
-            nome: req.body.nome,
-            email: req.body.email,
-            password: req.body.password,
-        });
-        if (!errors.isEmpty()) {
-            res.json({ 'message': 'Validation errors' });
-        } else {
-            // Data from form is valid. Save Utilizador.
-            utilizador.save(function(err) {
-                if (err) { return next(err); }
-                // Successful - redirect to new Utilizador record.
-                res.json({ 'message': 'success' });
+    ...validarUtilizador,
+    async(req, res, next) => {
+        try {
+            if (!validationResult(req).isEmpty()) {
+                return res.json({ 'message': 'Validation errors' });
+            }
+            if (await Utilizador.exists({ email: req.body.email })) {
+                return res.json({ 'message': 'Email em uso' });
+            }
+            await Utilizador.create({
+                nome: req.body.nome,
+                email: req.body.email,
+                password: req.body.password
             });
+            res.json({ 'message': 'success' });
+        } catch (err) {
+            next(err);
         }
     }
 ];
 
-// Handle utilizador update.
+// Handle Utilizador update.
 exports.utilizador_update = [
-
-    // Convert the cartaoMB to an array.
-    (req, res, next) => {
-        if (!(req.body.cartaoMB instanceof Array)) {
-            if (typeof req.body.cartaoMB === 'undefined')
-                req.body.cartaoMB = [];
-            else
-                req.body.cartaoMB = new Array(req.body.cartaoMB);
-        }
-        next();
-    },
-
-    // Convert the morada to an array.
-    (req, res, next) => {
-        if (!(req.body.morada instanceof Array)) {
-            if (typeof req.body.morada === 'undefined')
-                req.body.morada = [];
-            else
-                req.body.morada = new Array(req.body.morada);
-        }
-        next();
-    },
-
-
-    // Validate fields.
-    body('nome', 'Nome must not be empty.').isLength({ min: 1 }).trim(),
-    body('email', 'Email must not be empty.').isLength({ min: 1 }).trim(),
-    body('indicativo', 'Nome must not be empty.').trim(),
-    body('telefone', 'Email must not be empty.').trim(),
-    body('nif', 'NIF must not be empty.').trim(),
-    body('password', 'Password must not be empty.').isLength({ min: 1 }).trim(),
-
-    // Sanitize fields.
-    sanitizeBody('nome').escape(),
-    sanitizeBody('email').escape(),
-    sanitizeBody('indicativo').escape(),
-    sanitizeBody('nif').escape(),
-    sanitizeBody('telefone').escape(),
-    sanitizeBody('password').escape(),
-
-    // Process request after validation and sanitization.
-    (req, res, next) => {
-
-        // Extract the validation errors from a request.
-        const errors = validationResult(req);
-
-        // Create a utilizador object with escaped/trimmed data and old id.
-        var utilizador = new Utilizador({
-            nome: req.body.nome,
-            email: req.body.email,
-            password: req.body.password,
-            indicativo: req.body.indicativo,
-            telefone: req.body.telefone,
-            nif: req.body.nif,
-            morada: (typeof req.body.morada === 'undefined') ? [] : req.body.morada,
-            cartaoMB: (typeof req.body.cartaoMB === 'undefined') ? [] : req.body.cartaoMB,
-            _id: req.body._id // This is required, or a new ID will be assigned!
-        });
-
-        if (!errors.isEmpty()) {
-            res.json({ 'message': 'Validation errors' });
-        } else {
-            // Data from form is valid. Update the record.
-            Utilizador.replaceOne({ _id: req.body._id }, utilizador, function(err, theutilizador) {
-                if (err) { return next(err); }
-                res.json({ 'message': 'success' });
-            });
+    body('_id').isMongoId(),
+    ...validarUtilizador,
+    ...['indicativo', 'telefone', 'nif'].map(campo => body(campo).optional({ nullable: true }).trim()),
+    async(req, res, next) => {
+        try {
+            if (!validationResult(req).isEmpty()) {
+                return res.json({ 'message': 'Validation errors' });
+            }
+            var { _id, nome, email, password, indicativo, telefone, nif } = req.body;
+            var atual = await Utilizador.findById(_id);
+            if (!atual) {
+                var err = new Error('Utilizador nao encontrado');
+                err.status = 404;
+                return next(err);
+            }
+            if (await Utilizador.exists({ email: email, _id: { $ne: _id } })) {
+                return res.json({ 'message': 'Email em uso' });
+            }
+            await Utilizador.updateOne({ _id: _id }, { $set: { nome, email, password, indicativo, telefone, nif } });
+            // Cartoes, moradas e reservas estao ligados ao utilizador pelo email
+            if (atual.email !== email) {
+                for (let modelo of [CartaoMB, Morada, Reserva]) {
+                    await modelo.updateMany({ userEmail: atual.email }, { $set: { userEmail: email } });
+                }
+            }
+            res.json({ 'message': 'success' });
+        } catch (err) {
+            next(err);
         }
     }
 ];

@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environments/environment';
 import { User } from 'src/user';
 import { Morada } from 'src/morada';
 import { Reserva } from 'src/reserva';
@@ -9,10 +10,7 @@ import { Reserva } from 'src/reserva';
 })
 export class UserService {
 
-  //appserver
-  //baseUrl = 'http://appserver.alunos.di.fc.ul.pt:3071/catalog/';
-  //locahost
-  baseUrl = 'http://localhost:3071/catalog/';
+  baseUrl = environment.apiUrl;
   usersUrl = this.baseUrl + 'users/';
   createUrl = this.usersUrl + 'create';
   updateUrl = this.usersUrl + 'update';
@@ -48,7 +46,6 @@ export class UserService {
 
   getMorada(id){
     const url = this.moradaUrl +'getOne/' + id;
-    console.log(url);
     return this.http.get<Morada>(url);
   }
 
@@ -70,6 +67,11 @@ export class UserService {
   updateReserva(reserva: Reserva){
     const url = this.reservaUrl + 'update';
     return this.http.post<{message: string}>(url, reserva);
+  }
+
+  apagarReserva(reserva: Reserva){
+    const url = this.reservaUrl + 'delete';
+    return this.http.post<{message: string}>(url, { _id: reserva._id });
   }
 
   getUserReservas(email){

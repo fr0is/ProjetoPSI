@@ -157,13 +157,15 @@ button:focus {
     background-color: transparent;
 }
 
+/* O translateZ afasta as folhas umas das outras: sem ele, os browsers atuais desenham a capa preta por cima das paginas junto 'a dobra */
+
 @keyframes openBookFront {
     0% {
         transform: scale(1);
         opacity: 1;
     }
     100% {
-        transform: rotateY(-180deg) scale(1.1);
+        transform: translateZ(-60px) rotateY(-180deg) scale(1.1);
         box-shadow: 0 1em 3em 0 rgba(0, 0, 0, .2);
     }
 }
@@ -174,7 +176,7 @@ button:focus {
         opacity: 1;
     }
     100% {
-        transform: rotateY(0deg) scale(1.1);
+        transform: translateZ(-60px) rotateY(0deg) scale(1.1);
         box-shadow: 0 1em 3em 0 rgba(0, 0, 0, .2);
     }
 }
@@ -185,7 +187,7 @@ button:focus {
         opacity: 1;
     }
     100% {
-        transform: rotateY(-175deg) scale(1.1);
+        transform: translateZ(-40px) rotateY(-175deg) scale(1.1);
         box-shadow: 0 1em 3em 0 rgba(0, 0, 0, .2);
     }
 }
@@ -196,7 +198,7 @@ button:focus {
         opacity: 1;
     }
     100% {
-        transform: rotateY(-5deg) scale(1.1);
+        transform: translateZ(-40px) rotateY(-5deg) scale(1.1);
         box-shadow: 0 1em 3em 0 rgba(0, 0, 0, .2);
     }
 }
@@ -207,7 +209,7 @@ button:focus {
         opacity: 1;
     }
     100% {
-        transform: rotateY(-172.5deg) scale(1.1);
+        transform: translateZ(-20px) rotateY(-172.5deg) scale(1.1);
         box-shadow: 0 1em 3em 0 rgba(0, 0, 0, .2);
     }
 }
@@ -218,7 +220,7 @@ button:focus {
         opacity: 1;
     }
     100% {
-        transform: rotateY(-7.5deg) scale(1.1);
+        transform: translateZ(-20px) rotateY(-7.5deg) scale(1.1);
         box-shadow: 0 1em 3em 0 rgba(0, 0, 0, .2);
     }
 }
