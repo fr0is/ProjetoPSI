@@ -1,9 +1,6 @@
 var CartaoMB = require('../models/cartaoMB');
 
-const { body, validationResult } = require('express-validator/check');
-const { sanitizeBody } = require('express-validator/filter');
-
-var async = require('async');
+const { body, validationResult } = require('express-validator');
 
 exports.cartaoMb_get_cartao_email = function(req, res, next) {
     CartaoMB.find({ 'userEmail': req.params.userEmail })
@@ -30,22 +27,20 @@ exports.cartaoMb_get = function(req, res, next) {
 exports.cartaoMb_create = [
 
     // Validate fields.
-    body('numero', 'Numero must not be empty.').isLength({ min: 1 }).trim(),
-    body('nome', 'Nome must not be empty.').isLength({ min: 1 }).trim(),
-    body('prazoAno', 'Ano must not be empty.').isLength({ min: 1 }).trim(),
-    body('prazoMes', 'Mes must not be empty.').isLength({ min: 1 }).trim(),
-    body('cvv', 'cvv must not be empty.').isLength({ min: 1 }).trim(),
-    body('userEmail', 'user must not be empty.').isLength({ min: 1 }).trim(),
+    body('numero', 'Numero must not be empty.').trim().isLength({ min: 1 }),
+    body('nome', 'Nome must not be empty.').trim().isLength({ min: 1 }),
+    body('prazoAno', 'Ano must not be empty.').trim().isLength({ min: 1 }),
+    body('prazoMes', 'Mes must not be empty.').trim().isLength({ min: 1 }),
+    body('cvv', 'cvv must not be empty.').trim().isLength({ min: 1 }),
+    body('userEmail', 'user must not be empty.').trim().isLength({ min: 1 }),
 
-    // Sanitize fields.
-    sanitizeBody('*').escape(),
     // Process request after validation and sanitization.
     (req, res, next) => {
 
         // Extract the validation errors from a request.
         const errors = validationResult(req);
 
-        // Create a CartaoMB object with escaped and trimmed data.
+        // Create a CartaoMB object with trimmed data.
         var cartao = new CartaoMB({
             numero: req.body.numero,
             nome: req.body.nome,
@@ -68,17 +63,8 @@ exports.cartaoMb_create = [
 ];
 
 exports.cartaoMb_delete = function(req, res, next) {
-
-    async.parallel({
-        cartao: function(callback) {
-            CartaoMB.findById(req.body._id).exec(callback);
-        }
-    }, function(err, results) {
+    CartaoMB.deleteOne({ _id: req.body._id }, function(err) {
         if (err) { return next(err); }
-        // Genre has no books. Delete object and redirect to the list of genres.
-        CartaoMB.deleteOne({ _id: req.body._id }, function deleteCartao(err) {
-            if (err) { return next(err); }
-            res.json({ 'message': 'success' })
-        });
+        res.json({ 'message': 'success' });
     });
 };

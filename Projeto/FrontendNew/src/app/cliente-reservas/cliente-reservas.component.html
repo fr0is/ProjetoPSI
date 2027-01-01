@@ -15,7 +15,7 @@
         </div>
         <div id="datasFiltro">
             <p class="filtroText"><strong>Check-In</strong></p>
-            <input class="filtroReserva" type="date" formControlName="dataFiltro" required>
+            <input class="filtroReserva" type="date" formControlName="dataFiltro">
         </div>
         <button class="botao" id="filtrarButton" type="submit"><img id="filtrarImage" src="assets/Imagens/Icones/search.png"></button>
     </form>
@@ -23,9 +23,9 @@
 <ng-container *ngFor="let reserva of reservas; let i = index">
     <ng-container *ngIf="((reserva.preco >= precoFiltro) && dataNice(reserva.checkIn))">
         <div id="dropdownTopBar">
-            <div class="param" id="checkIn"><strong>Check-in</strong><br>{{reserva.checkIn | date}}</div>
-            <div class="param" id="checkOut"><strong>Check-out</strong><br>{{reserva.checkOut | date}}</div>
-            <div class="param" id="quarto"><strong>Quarto</strong><br>{{quartos[i].tipo}}</div>
+            <div class="param" id="checkIn"><strong>Check-in</strong><br>{{reserva.checkIn | date:'dd/MM/yyyy':'UTC'}}</div>
+            <div class="param" id="checkOut"><strong>Check-out</strong><br>{{reserva.checkOut | date:'dd/MM/yyyy':'UTC'}}</div>
+            <div class="param" id="quarto"><strong>Quarto</strong><br>{{quartos[i]?.tipo}}</div>
             <div class="param" id="precoTotal"><strong>Preço</strong><br>{{reserva.preco}}€</div>
             <div class="param" id="buttonDropdown"><button class="botao" (click)="showDropdown(i)">
             <ng-container *ngIf="!down[i];else goUp"><img class="seta" src="assets/Imagens/Icones/downArrow.png"></ng-container></button>
@@ -37,37 +37,39 @@
                 <div id="metodoPagamento">
                     <div class="titulo"><strong>Método de Pagamento</strong></div>
                     <br>
-                    <div id="dadosPagamento">
-                        <p class="texto"><strong>Número Cartão:</strong><span> {{format(cartoes[i].numero)}}</span></p>
-                        <p class="texto"><strong>Válido até:</strong><span> {{cartoes[i].prazoMes}}/{{cartoes[i].prazoAno}}</span></p>
-                        <p class="texto"><strong>CVV:</strong><span> {{cartoes[i].cvv}}</span></p>
+                    <div id="dadosPagamento" *ngIf="reserva.metodoDePagamento; else semCartao">
+                        <p class="texto"><strong>Número Cartão:</strong><span> {{format(reserva.metodoDePagamento.numero)}}</span></p>
+                        <p class="texto"><strong>Válido até:</strong><span> {{reserva.metodoDePagamento.prazoMes}}/{{reserva.metodoDePagamento.prazoAno}}</span></p>
+                        <p class="texto"><strong>CVV:</strong><span> {{reserva.metodoDePagamento.cvv}}</span></p>
                     </div>
+                    <ng-template #semCartao><p class="texto">O cartão usado já foi apagado.</p></ng-template>
                 </div>
                 <div id="morada">
                     <div class="titulo"><strong>Morada</strong></div>
                     <br>
-                    <div id="dadosMorada">
-                        <p class="texto"><strong>Rua:</strong><span> {{moradas[i].rua}}</span></p>
-                        <p class="texto"><strong>Código postal:</strong><span> {{moradas[i].codigoPostal}}</span></p>
-                        <p class="texto"><strong>Cidade:</strong><span> {{moradas[i].cidade}}</span></p>
-                        <p class="texto"><strong>País:</strong><span> {{moradas[i].pais}}</span></p>
+                    <div id="dadosMorada" *ngIf="reserva.morada; else semMorada">
+                        <p class="texto"><strong>Rua:</strong><span> {{reserva.morada.rua}}</span></p>
+                        <p class="texto"><strong>Código postal:</strong><span> {{reserva.morada.codigoPostal}}</span></p>
+                        <p class="texto"><strong>Cidade:</strong><span> {{reserva.morada.cidade}}</span></p>
+                        <p class="texto"><strong>País:</strong><span> {{reserva.morada.pais}}</span></p>
                     </div>
+                    <ng-template #semMorada><p class="texto">A morada usada já foi apagada.</p></ng-template>
                 </div>
                 <div id="morada">
                     <br>
                     <div class="titulo"><strong>Identificação</strong></div>
                     <br>
                     <div id="dadosMorada">
-                        <p class="texto"><strong>Nome:</strong><span> {{reservas[i].nomeReserva}}</span></p>
-                        <p class="texto"><strong>Email:</strong><span> {{reservas[i].emailReserva}}</span></p>
-                        <p class="texto"><strong>Telefone:</strong><span> {{reservas[i].indicativoReserva}} {{reservas[i].telefoneReserva}}</span></p>
-                        <p class="texto"><strong>NIF:</strong><span> {{reservas[i].nifReserva}}</span></p>
+                        <p class="texto"><strong>Nome:</strong><span> {{reserva.nomeReserva}}</span></p>
+                        <p class="texto"><strong>Email:</strong><span> {{reserva.emailReserva}}</span></p>
+                        <p class="texto"><strong>Telefone:</strong><span> {{reserva.indicativoReserva}} {{reserva.telefoneReserva}}</span></p>
+                        <p class="texto"><strong>NIF:</strong><span> {{reserva.nifReserva}}</span></p>
                     </div>
                 </div>
             </div>
             <div id="botoes">
                 <div id="botoesContainer">
-                    <button class="botao icones"><img class="iconesImagem" (click)="edit(reserva)" src="assets/Imagens/Icones/edit.png"></button>
+                    <button class="botao icones"><img class="iconesImagem" (click)="edit(reserva, quartos[i])" src="assets/Imagens/Icones/edit.png"></button>
                     <button class="botao icones"><img class="iconesImagem" (click)="delete(reserva)" src="assets/Imagens/Icones/delete.png"></button>
                 </div>
             </div>
@@ -75,7 +77,7 @@
     </ng-container>
 </ng-container>
 
-<div *ngIf="!reservas">
+<div *ngIf="reservas.length === 0">
     Não tem reservas marcadas.
 </div>
 
@@ -83,6 +85,7 @@
     <div id="editarReservaContainer" class="book">
         <div class="back"></div>
         <div class="page6">
+            <a class="closebtn" style="color: black;" title="Fechar" (click)="fecharEdicao()">&times;</a>
             <div *ngIf="alterarDatas" id="alterarDatas">
                 <form ngNativeValidate [formGroup]="datasForm" (ngSubmit)="change(datasForm.value)">
                     <div>
@@ -103,7 +106,7 @@
                 </form>
             </div>
             <ng-container *ngIf="confirmarCartao">
-                <div style="margin-top:2%" *ngIf="this.precoAntigo > precoNovaReserva;else escolherCartao">
+                <div style="margin-top:2%" *ngIf="precoAntigo > precoNovaReserva && reservaEdicao.metodoDePagamento;else escolherCartao">
                     Serão creditados no seu cartão {{this.precoAntigo - this.precoNovaReserva}}€
                     <div id="botaoCredito">
                         <button class="btn draw-border submit" type="submit" (click)="confirmarReserva()">Confirmar</button>
@@ -114,10 +117,10 @@
                         <h3 class="tituloParametro">Método de pagamento</h3>
                         <div class="container">
                             <ul id="cartoesLista">
-                                <ng-container *ngFor="let card of cartoesUser">
+                                <ng-container *ngFor="let card of cartoesUser; let i = index">
                                     <li>
-                                        <input type="radio" value="{{card._id}}" name="card" id="f-option" (change)="onItemChangeCMB($event.target.value)" required/>
-                                        <label for="f-option">
+                                        <input type="radio" value="{{card._id}}" name="card" id="f-option-{{i}}" (change)="onItemChangeCMB($event.target.value)" required/>
+                                        <label for="f-option-{{i}}">
                                     <div style="margin-top:2%">
                                         <p><strong>Número: </strong>{{format(card.numero)}}</p>
                                         <p><strong>Validade: </strong>{{card.prazoMes}}/{{card.prazoAno}}</p>

@@ -1,15 +1,15 @@
-<form ngNativeValidate [formGroup]="updateForm" (ngSubmit)="updateCliente(updateForm.value)">
+<form *ngIf="updateForm" ngNativeValidate [formGroup]="updateForm" (ngSubmit)="updateCliente(updateForm.value)">
     <div class="data">
         <img id="iconePerfil" src="assets/Imagens/Icones/perfil.png">
         <div id="informacaoRegisto">
             <div class="container">
                 <label id="nome"><strong>Nome</strong></label>
-                <input class="input" value="{{this.cliente.nome}}" pattern="[A-Za-z]{1,10}|[A-Za-z]{1,10}\s[A-Za-z]{1,10}" type="text" formControlName="nomeUpdate" required>
+                <input class="input" pattern="[A-Za-zÀ-ÿ'.\- ]{2,60}" type="text" formControlName="nomeUpdate" required>
                 <span class="border"></span>
             </div>
             <div class="container">
                 <label id="mail"><strong>Email</strong></label>
-                <input class="input" value="{{this.cliente.email}}" type="email" pattern="[a-z0-9._%+-]+@hoteispsi\.com" formControlName="emailUpdate" required>
+                <input class="input" type="email" pattern="[a-z0-9._%+\-]+@hoteispsi\.com" formControlName="emailUpdate" required>
                 <span class="border"></span>
             </div>
         </div>
@@ -45,5 +45,5 @@
             <span class="border "></span>
         </div>
     </div>
-    <button type="submit " class="submit ">Atualizar Dados</button>
+    <button type="submit" class="submit ">Atualizar Dados</button>
 </form>

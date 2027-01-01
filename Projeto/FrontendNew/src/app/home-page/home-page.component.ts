@@ -10,6 +10,7 @@ import { Hotel } from 'src/hotel';
 export class HomePageComponent implements OnInit {
   
   hoteis: Hotel[] = [];
+  fotos: string[] = [];
   screenWidth: number;
 
   constructor(private hotelService: HotelService) {
@@ -18,26 +19,24 @@ export class HomePageComponent implements OnInit {
 
   ngOnInit(): void {
     this.showHoteis();
-    this.generateRandomNumber(length);
   }
 
   @HostListener('window:resize', ['$event'])
   getScreenSize(event?) {
         this.screenWidth = window.innerWidth;
-        console.log(this.screenWidth);
   }
 
   showHoteis() {
     this.hotelService.getHoteis().subscribe(hoteisList => {
       this.hoteis = hoteisList as Hotel[];
+      // Escolhida uma vez so': uma foto aleatoria no template mudaria a cada atualizacao do ecra
+      this.fotos = this.hoteis.map(hotel => hotel.fotos[this.generateRandomNumber(hotel.fotos.length)]);
     });
   }
 
   setHotelNomeId(nome, id){
     sessionStorage.setItem('hotelNome', nome);
     sessionStorage.setItem('hotelAtual', id);
-    console.log(sessionStorage.getItem('hotelNome'));
-    console.log(sessionStorage.getItem('hotelAtual'));
   }
 
   generateRandomNumber(length){

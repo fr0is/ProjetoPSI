@@ -7,9 +7,9 @@ import { HotelService } from '../hotel.service';
 import { CartaoMBService } from '../cartao-mb.service';
 import { Hotel } from 'src/hotel';
 import { CartaoMB } from 'src/cartaoMB';
-import { Morada } from 'src/morada';
 import { Reserva } from 'src/reserva';
 import { Quarto } from 'src/quarto';
+import { calcularPreco, paraInput } from '../reservas.util';
 
 @Component({
   selector: 'app-cliente-reservas',
@@ -59,6 +59,7 @@ export class ClienteReservasComponent implements OnInit {
   atualizarReservaErro = false;
   precoAntigo = 0;
   precoNovaReserva = 0;
+  quartoEdicao: Quarto;
   reservaEdicao: Reserva = {
     _id: "",
     userEmail: "",
@@ -78,24 +79,21 @@ export class ClienteReservasComponent implements OnInit {
   editar = false;
   quartos: Quarto[] = [];
   reservas: Reserva[] = [];
-  cartoes: CartaoMB[] = [];
   cartoesUser: CartaoMB[] = [];
   down = [];
   precoFiltro: Number = 0;
   dataFiltro: Date = new Date(1900, 2, 1);
   checkIn: Date = new Date(2000);
   hotel: Hotel;
-  moradas: Morada[] = [];
   filtrar: FormGroup;
   datasForm: FormGroup;
   pagamentoForm: FormGroup;
-  checkInNovaReserva= new Date();
-  checkOutNovaReserva= new Date();
+  checkInNovaReserva= "";
+  checkOutNovaReserva= "";
   cartaoId= "";
   message="";
   datasErro= false;
   confirmarCartao = false;
-  link='hoteisPSI/' + sessionStorage.getItem('hotelNome') + '/cliente';
 
   constructor(
     private userService: UserService,
@@ -105,11 +103,11 @@ export class ClienteReservasComponent implements OnInit {
   ) { 
     this.filtrar = this.formBuilder.group({
       precoFiltro: this.formBuilder.control(this.precoFiltro),
-      dataFiltro: this.formBuilder.control(new Date(1900, 2, 1)),
+      dataFiltro: this.formBuilder.control(""),
     });
     this.datasForm = this.formBuilder.group({
-      dataCheckIn: this.formBuilder.control(new Date()),
-      dataCheckOut: this.formBuilder.control(new Date()),
+      dataCheckIn: this.formBuilder.control(""),
+      dataCheckOut: this.formBuilder.control(""),
     });
   }
 
@@ -120,7 +118,7 @@ export class ClienteReservasComponent implements OnInit {
 
   updateFiltro(formData){
     this.precoFiltro = formData.precoFiltro;
-    this.dataFiltro = formData.dataFiltro;
+    this.dataFiltro = formData.dataFiltro || new Date(1900, 2, 1);
   }
 
   dataNice(data){
@@ -159,12 +157,6 @@ export class ClienteReservasComponent implements OnInit {
           this.quartos[i] = results;
           this.down[i] = false;
         });
-        this.userService.getMorada(this.reservas[i].morada._id).subscribe(morada => {
-          this.moradas[i] = morada;
-        });
-        this.cartaoMbService.getCartao(this.reservas[i].metodoDePagamento._id).subscribe(cartao => {
-          this.cartoes[i] = cartao;
-        });
       }
     });
   }
@@ -179,32 +171,52 @@ export class ClienteReservasComponent implements OnInit {
 
   onItemChangeCMB(valor){
     this.cartaoId = valor;
-    console.log(valor);
   }
 
   confirmarReserva(){
-    this.cartaoId = this.reservaEdicao.metodoDePagamento._id;
+    this.cartaoId = this.reservaEdicao.metodoDePagamento ? this.reservaEdicao.metodoDePagamento._id : "";
     this.updateReserva();
   }
 
   delete(reserva){
-    alert("delete");
+    if(!confirm("Tem a certeza que quer cancelar esta reserva?")){
+      return;
+    }
+    this.userService.apagarReserva(reserva).subscribe(result => {
+      if(result.message === "success"){
+        this.down = [];
+        this.getReservas();
+      }else{
+        alert("Ocorreu um erro a cancelar a reserva!");
+      }
+    });
   }
 
-  edit(reserva){
+  edit(reserva, quarto){
     this.editar = true;
-    this.checkInNovaReserva = reserva.checkIn;
-    this.checkInNovaReserva = reserva.checkOut;
+    this.alterarDatas = true;
+    this.confirmarCartao = false;
+    this.cartaoId = "";
+    this.quartoEdicao = quarto;
     this.precoAntigo = reserva.preco;
-    this.reservaEdicao = reserva;
+    this.reservaEdicao = { ...reserva };
+    this.checkInNovaReserva = paraInput(reserva.checkIn);
+    this.checkOutNovaReserva = paraInput(reserva.checkOut);
+    this.datasForm.setValue({ dataCheckIn: this.checkInNovaReserva, dataCheckOut: this.checkOutNovaReserva });
+    this.atualizarPreco();
+  }
+
+  fecharEdicao(){
+    this.editar = false;
   }
 
   change(datasValue){
-    this.reservaEdicao.checkIn = new Date(datasValue.dataCheckIn);
-    this.reservaEdicao.checkOut = new Date(datasValue.dataCheckOut);
-    this.calcularPreco(this.reservaEdicao);
-    this.reservaEdicao.preco = this.precoNovaReserva;
-    if(new Date(this.reservaEdicao.checkIn) < new Date(this.reservaEdicao.checkOut)){
+    const checkIn = new Date(datasValue.dataCheckIn);
+    const checkOut = new Date(datasValue.dataCheckOut);
+    if(checkIn > new Date() && checkIn < checkOut){
+      this.reservaEdicao.checkIn = checkIn;
+      this.reservaEdicao.checkOut = checkOut;
+      this.reservaEdicao.preco = this.precoNovaReserva;
       this.alterarDatas = false;
       this.confirmarCartao = true;
     } else{
@@ -214,48 +226,33 @@ export class ClienteReservasComponent implements OnInit {
 
   mudaCI(data){
     this.checkInNovaReserva = data;
-    this.calcularPreco(this.reservaEdicao);
+    this.atualizarPreco();
   }
 
   mudaCO(data){
     this.checkOutNovaReserva = data;
-    this.calcularPreco(this.reservaEdicao)
+    this.atualizarPreco();
   }
 
-  calcularPreco(reserva){
-    var dates = [],
-      currentDate = new Date(this.checkInNovaReserva),
-      addDays = function(days) {
-        var date = new Date(this.valueOf());
-        date.setDate(date.getDate() + days);
-        return date;
-      };
-    while (currentDate <=  new Date(this.checkOutNovaReserva)) {
-      dates.push(currentDate);
-      currentDate = addDays.call(currentDate, 1);
-    }
-    var preco = 0;
-    this.hotelService.getHotelQuarto(reserva.quarto.quarto).subscribe(results => {
-      const quarto = results as Quarto;
-      for(let i = 0; i < dates.length-1; i++){
-        if((dates[i].getDate() >= 15 && dates[i].getMonth() >= 1) && (dates[i].getDate() <= 31  && dates[i].getMonth() <= 5) || (dates[i].getDate() >= 30 && dates[i].getMonth() >= 9) && (dates[i].getDate() <= 15  && dates[i].getMonth() <= 12)){
-          preco += quarto.precoBaixa;
-        }else{
-          preco += quarto.precoAlta;
-        }
-      }
-      this.precoNovaReserva = preco;
-    });
+  atualizarPreco(){
+    this.precoNovaReserva = calcularPreco(this.quartoEdicao, this.checkInNovaReserva, this.checkOutNovaReserva);
   }
 
   updateReserva(){
-    this.reservaEdicao.quarto = this.reservaEdicao.quarto._id;
-    this.reservaEdicao.morada = this.reservaEdicao.morada._id;
-    this.reservaEdicao.metodoDePagamento = this.cartaoId;
-    console.log(this.cartaoId);
-    console.log(this.reservaEdicao);
-    this.userService.updateReserva(this.reservaEdicao).subscribe(result =>   {
-      if(result.message == "success"){
+    if(!this.cartaoId){
+      alert("Escolha um cartão!");
+      return;
+    }
+    const reserva = {
+      ...this.reservaEdicao,
+      quarto: this.reservaEdicao.quarto._id,
+      // a morada pode entretanto ter sido apagada
+      morada: this.reservaEdicao.morada ? this.reservaEdicao.morada._id : undefined,
+      metodoDePagamento: this.cartaoId
+    };
+    this.userService.updateReserva(reserva).subscribe(result => {
+      this.editar = false;
+      if(result.message === "success"){
         this.atualizarReservaSucesso = true;
       }else{
         this.atualizarReservaErro = true;

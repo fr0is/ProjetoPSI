@@ -1,281 +1,138 @@
+var mongoose = require('mongoose');
 var Reserva = require('../models/reserva');
 var QuartoInstance = require('../models/quartoInstance');
-var moment = require('moment');
 
-const { body, validationResult } = require('express-validator/check');
-const { sanitizeBody } = require('express-validator/filter');
+const { body, validationResult } = require('express-validator');
 
-var async = require('async');
+function erro404(mensagem) {
+    var err = new Error(mensagem);
+    err.status = 404;
+    return err;
+}
+
+function procurar(query) {
+    return query.populate('quarto').populate('metodoDePagamento').populate('morada');
+}
 
 exports.reserva_get_email = function(req, res, next) {
-    Reserva.find({ 'userEmail': req.params.userEmail })
-        .populate('quarto')
-        .populate('metodoDePagamento')
-        .populate('morada')
+    procurar(Reserva.find({ 'userEmail': req.params.userEmail }))
+        .sort('checkIn')
         .exec(function(err, listReservas) {
-            if (err) { return next(err); } // Error in API usage.
+            if (err) { return next(err); }
             res.json(listReservas);
         });
 };
 
 exports.reserva_get_quarto = function(req, res, next) {
-    Reserva.find({ 'quarto': req.params.quartoId })
-        .populate('quarto')
-        .populate('metodoDePagamento')
-        .populate('morada')
+    procurar(Reserva.find({ 'quarto': req.params.quarto }))
         .exec(function(err, listReservas) {
-            if (err) { return next(err); } // Error in API usage.
+            if (err) { return next(err); }
             res.json(listReservas);
         });
 };
 
 exports.reserva_get_id = function(req, res, next) {
-    Reserva.findById(req.params.reservaId)
-        .populate('quarto')
-        .populate('metodoDePagamento')
-        .populate('morada')
-        .exec(function(err, results) {
+    procurar(Reserva.findById(req.params.reservaId))
+        .exec(function(err, reserva) {
             if (err) { return next(err); }
-            if (results == null) {
-                var err = new Error('Reserva nao encontrada');
-                err.status = 404;
-                return next(err);
-            }
-            res.json(results);
+            if (reserva == null) { return next(erro404('Reserva nao encontrada')); }
+            res.json(reserva);
         });
 };
 
-// Handle Utilizador create.
+const CAMPOS = ['userEmail', 'emailReserva', 'nomeReserva', 'indicativoReserva', 'telefoneReserva', 'nifReserva',
+    'quarto', 'metodoDePagamento', 'morada', 'checkIn', 'checkOut', 'preco'
+];
+
+const validarReserva = [
+    ...['userEmail', 'emailReserva', 'nomeReserva', 'indicativoReserva', 'telefoneReserva', 'nifReserva']
+    .map(campo => body(campo, campo + ' must not be empty.').trim().isLength({ min: 1 })),
+    ...['quarto', 'metodoDePagamento']
+    .map(campo => body(campo, campo + ' must be a valid id.').isMongoId()),
+    body('preco', 'preco must be a number.').isFloat({ min: 0 }),
+    body('checkIn', 'checkIn must be a date.').isISO8601().toDate(),
+    body('checkOut', 'checkOut must be a date.').isISO8601().toDate(),
+    body('checkOut', 'checkOut must be after checkIn.').custom((checkOut, { req }) => checkOut > req.body.checkIn),
+];
+
+function dadosReserva(req) {
+    var dados = {};
+    CAMPOS.filter(campo => req.body[campo] !== undefined).forEach(campo => dados[campo] = req.body[campo]);
+    return dados;
+}
+
+// Procura um quarto livre (do tipo pedido) entre as duas datas.
+// A reserva `ignorar` nao conta como ocupacao (usado ao alterar uma reserva existente).
+// O dia de check-out de uma reserva pode ser o dia de check-in de outra.
+async function procurarQuartoLivre(tipoQuarto, checkIn, checkOut, ignorar) {
+    var instances = await QuartoInstance.find({ 'quarto': tipoQuarto }).sort('numeroQuarto').populate('reservas');
+    return instances.find(instance => instance.reservas.every(reserva =>
+        String(reserva._id) === String(ignorar) ||
+        reserva.checkOut <= checkIn ||
+        reserva.checkIn >= checkOut
+    ));
+}
+
+// Handle Reserva create. `quarto` e' o id do tipo de quarto.
 exports.reserva_create = [
-    body('userEmail', 'userEmail must not be empty.').isLength({ min: 1 }).trim(),
-    body('emailReserva', 'emailReserva must not be empty.').isLength({ min: 1 }).trim(),
-    body('nomeReserva', 'nomeReserva must not be empty.').isLength({ min: 1 }).trim(),
-    body('indicativoReserva', 'indicativoReserva must not be empty.').isLength({ min: 1 }).trim(),
-    body('telefoneReserva', 'telefoneReserva must not be empty.').isLength({ min: 1 }).trim(),
-    body('nifReserva', 'nifReserva must not be empty.').isLength({ min: 1 }).trim(),
-    body('quarto', 'quarto must not be empty.').isLength({ min: 1 }).trim(),
-    body('metodoDePagamento', 'metodoDePagamento must not be empty.').isLength({ min: 1 }).trim(),
-    body('morada', 'morada must not be empty.').isLength({ min: 1 }).trim(),
-    body('checkIn', 'checkIn must not be empty.').optional({ checkFalsy: true }).isISO8601(),
-    body('checkOut', 'checkOut must not be empty.').optional({ checkFalsy: true }).isISO8601(),
-    body('preco', 'preco must not be empty.').isLength({ min: 1 }).trim(),
-
-    sanitizeBody('userEmail').escape(),
-    sanitizeBody('emailReserva').escape(),
-    sanitizeBody('nomeReserva').escape(),
-    sanitizeBody('indicativoReserva').escape(),
-    sanitizeBody('telefoneReserva').escape(),
-    sanitizeBody('nifReserva').escape(),
-    sanitizeBody('quarto').escape(),
-    sanitizeBody('metodoDePagamento').escape(),
-    sanitizeBody('morada').escape(),
-    sanitizeBody('preco').escape(),
-    sanitizeBody('checkIn').toDate(),
-    sanitizeBody('checkOut').toDate(),
-
-
-    (req, res, next) => {
-
-        console.log(req.body);
-
-        const errors = validationResult(req);
-
-        if (!errors.isEmpty()) {
-            res.json({ 'message': 'Validation errors' });
-            console.log("validationErrors");
-        } else {
-            async.parallel({
-                instances: function(callback) {
-                    QuartoInstance.find({ 'quarto': req.body.quarto }).populate('reservas').exec(callback);
-                }
-            }, function(err, results) {
-                if (err) { return next(err); }
-                var quartoinstance;
-                for (let inst of results.instances) {
-                    var listReservas = inst.reservas;
-                    if (quartoinstance == null) {
-                        if (listReservas.length > 0) {
-                            for (var i = -1; i < listReservas.length; i++) {
-                                if (i === -1) {
-                                    if (moment(listReservas[i + 1].checkIn).isAfter(moment(req.body.checkOut))) {
-                                        quartoinstance = inst;
-                                        break;
-                                    }
-                                } else if (i + 1 >= listReservas.length) {
-                                    if (moment(listReservas[i].checkOut).isBefore(moment(req.body.checkIn))) {
-                                        quartoinstance = inst;
-                                        break;
-                                    }
-                                } else {
-                                    if (moment(listReservas[i].checkOut).isBefore(moment(req.body.checkIn)) && moment(listReservas[i + 1].checkIn).isAfter(moment(req.body.checkOut))) {
-                                        quartoinstance = inst;
-                                        break;
-                                    }
-                                }
-                            }
-                        } else {
-                            quartoinstance = inst;
-                        }
-                        if (quartoinstance) { break; }
-                    }
-                }
-                if (quartoinstance == null) {
-                    res.json({ 'message': 'Nao ha quartos disponiveis' });
-                    console.log("quartoSearchErrror");
-                } else {
-                    var reserva = new Reserva({
-                        userEmail: req.body.userEmail,
-                        emailReserva: req.body.emailReserva,
-                        nomeReserva: req.body.nomeReserva,
-                        indicativoReserva: req.body.indicativoReserva,
-                        telefoneReserva: req.body.telefoneReserva,
-                        nifReserva: req.body.nifReserva,
-                        quarto: quartoinstance,
-                        metodoDePagamento: req.body.metodoDePagamento,
-                        morada: req.body.morada,
-                        checkIn: req.body.checkIn,
-                        checkOut: req.body.checkOut,
-                        preco: req.body.preco
-                    });
-                    quartoinstance.reservas.push(reserva);
-                    QuartoInstance.replaceOne({ _id: quartoinstance._id }, quartoinstance, function(err, theInstance) {
-                        if (err) { return next(err); }
-                    });
-
-                    reserva.save(function(err) {
-                        if (err) { return next(err); }
-                        res.json({ 'message': 'Quarto Reservado' });
-                        console.log("Reservou");
-                    });
-                }
-            });
+    ...validarReserva,
+    body('morada', 'morada must be a valid id.').isMongoId(),
+    async(req, res, next) => {
+        try {
+            if (!validationResult(req).isEmpty()) {
+                return res.json({ 'message': 'Validation errors' });
+            }
+            var instance = await procurarQuartoLivre(req.body.quarto, req.body.checkIn, req.body.checkOut);
+            if (!instance) {
+                return res.json({ 'message': 'Nao ha quartos disponiveis' });
+            }
+            var reserva = await Reserva.create({ ...dadosReserva(req), quarto: instance._id });
+            await QuartoInstance.updateOne({ _id: instance._id }, { $addToSet: { reservas: reserva._id } });
+            res.json({ 'message': 'success' });
+        } catch (err) {
+            next(err);
         }
     }
 ];
 
-exports.reserva_delete = function(req, res, next) {
-    async.parallel({
-        reserva: function(callback) {
-            Reserva.findById(req.body._id).exec(callback);
-        },
-    }, function(err, results) {
-        if (err) { return next(err); }
-        var instance = results.reserva.quarto;
-        var reserva = results.reserva;
-
-        const ind = quartoinstance.reservas.indexOf(reserva)
-        if (ind > -1) {
-            quartoinstance.reservas.splice(ind, 1);
-        }
-        QuartoInstance.replaceOne({ _id: instance._id }, instance, function(err, theInstance) {
-            if (err) { return next(err); }
-        });
-
-        Reserva.deleteOne({ _id: reserva._id }, function deleteReserva(err) {
-            if (err) { return next(err); }
-            res.json({ 'message': 'Reserva apagada' })
-        });
-    });
+// Handle Reserva delete.
+exports.reserva_delete = async function(req, res, next) {
+    try {
+        var reserva = mongoose.isValidObjectId(req.body._id) && await Reserva.findByIdAndDelete(req.body._id, { useFindAndModify: false });
+        if (!reserva) { return next(erro404('Reserva nao encontrada')); }
+        await QuartoInstance.updateMany({ reservas: reserva._id }, { $pull: { reservas: reserva._id } });
+        res.json({ 'message': 'success' });
+    } catch (err) {
+        next(err);
+    }
 };
 
+// Handle Reserva update. `quarto` e' o id do quarto (quartoInstance) atual da reserva.
 exports.reserva_update = [
-    body('userEmail', 'userEmail must not be empty.').isLength({ min: 1 }).trim(),
-    body('emailReserva', 'emailReserva must not be empty.').isLength({ min: 1 }).trim(),
-    body('nomeReserva', 'nomeReserva must not be empty.').isLength({ min: 1 }).trim(),
-    body('indicativoReserva', 'indicativoReserva must not be empty.').isLength({ min: 1 }).trim(),
-    body('telefoneReserva', 'telefoneReserva must not be empty.').isLength({ min: 1 }).trim(),
-    body('nifReserva', 'nifReserva must not be empty.').isLength({ min: 1 }).trim(),
-    body('quarto', 'quarto must not be empty.').isLength({ min: 1 }).trim(),
-    body('metodoDePagamento', 'metodoDePagamento must not be empty.').isLength({ min: 1 }).trim(),
-    body('morada', 'morada must not be empty.').isLength({ min: 1 }).trim(),
-    body('checkIn', 'checkIn must not be empty.').optional({ checkFalsy: true }).isISO8601(),
-    body('checkOut', 'checkOut must not be empty.').optional({ checkFalsy: true }).isISO8601(),
-    body('preco', 'preco must not be empty.').isLength({ min: 1 }).trim(),
+    body('_id').isMongoId(),
+    ...validarReserva,
+    // Sem morada, a reserva fica com a que tinha
+    body('morada', 'morada must be a valid id.').optional().isMongoId(),
+    async(req, res, next) => {
+        try {
+            if (!validationResult(req).isEmpty()) {
+                return res.json({ 'message': 'Validation errors' });
+            }
+            var id = req.body._id;
+            var atual = await QuartoInstance.findById(req.body.quarto);
+            if (!atual || !await Reserva.exists({ _id: id })) { return next(erro404('Reserva nao encontrada')); }
 
-    sanitizeBody('userEmail').escape(),
-    sanitizeBody('emailReserva').escape(),
-    sanitizeBody('nomeReserva').escape(),
-    sanitizeBody('indicativoReserva').escape(),
-    sanitizeBody('telefoneReserva').escape(),
-    sanitizeBody('nifReserva').escape(),
-    sanitizeBody('quarto').escape(),
-    sanitizeBody('metodoDePagamento').escape(),
-    sanitizeBody('morada').escape(),
-    sanitizeBody('preco').escape(),
-    sanitizeBody('checkIn').toDate(),
-    sanitizeBody('checkOut').toDate(),
-    (req, res, next) => {
-        const errors = validationResult(req);
-        if (!errors.isEmpty()) {
-            res.json({ 'message': 'Validation errors' });
-        } else {
-            async.parallel({
-                atual: function(callback) {
-                    QuartoInstance.findById(req.body.quarto).exec(callback);
-                }
-            }, function(err, results) {
-                if (err) { return next(err); }
-                async.parallel({
-                    instances: function(callback) {
-                        QuartoInstance.find({ 'quarto': results.atual.quarto }).populate('reservas').exec(callback);
-                    }
-                }, function(err, results) {
-                    if (err) { return next(err); }
-                    var quartoinstance;
-                    for (let inst of results.instances) {
-                        var listReservas = inst.reservas;
-                        if (quartoinstance == null) {
-                            if (listReservas.length > 0) {
-                                for (var i = -1; i < listReservas.length; i++) {
-                                    if (i === -1) {
-                                        if (moment(listReservas[i + 1].checkIn).isAfter(moment(req.body.checkOut))) {
-                                            quartoinstance = inst;
-                                            break;
-                                        }
-                                    } else if (i + 1 >= listReservas.length) {
-                                        if (moment(listReservas[i].checkOut).isBefore(moment(req.body.checkIn))) {
-                                            quartoinstance = inst;
-                                            break;
-                                        }
-                                    } else {
-                                        if (moment(listReservas[i].checkOut).isBefore(moment(req.body.checkIn)) && moment(listReservas[i + 1].checkIn).isAfter(moment(req.body.checkOut))) {
-                                            quartoinstance = inst;
-                                            break;
-                                        }
-                                    }
-                                }
-                            } else {
-                                quartoinstance = inst;
-                            }
-                            if (quartoinstance) { break; }
-                        }
-                    }
-                    if (quartoinstance == null) {
-                        res.json({ 'message': 'Nao foi possivel atualizar a reserva' });
-                    } else {
-
-                        var reserva = new Reserva({
-                            _id: req.body._id,
-                            userEmail: req.body.userEmail,
-                            emailReserva: req.body.emailReserva,
-                            nomeReserva: req.body.nomeReserva,
-                            indicativoReserva: req.body.indicativoReserva,
-                            telefoneReserva: req.body.telefoneReserva,
-                            nifReserva: req.body.nifReserva,
-                            quarto: quartoinstance,
-                            metodoDePagamento: req.body.metodoDePagamento,
-                            morada: req.body.morada,
-                            checkIn: req.body.checkIn,
-                            checkOut: req.body.checkOut,
-                            preco: req.body.preco
-                        });
-                        Reserva.replaceOne({ _id: req.body._id }, reserva, function(err, theReserva) {
-                            if (err) { return next(err); }
-                            res.json({ 'message': 'success' });
-                        });
-                    }
-                });
-            });
+            var instance = await procurarQuartoLivre(atual.quarto, req.body.checkIn, req.body.checkOut, id);
+            if (!instance) {
+                return res.json({ 'message': 'Nao foi possivel atualizar a reserva' });
+            }
+            await Reserva.updateOne({ _id: id }, { $set: { ...dadosReserva(req), quarto: instance._id } }, { runValidators: true });
+            // A reserva pode ter mudado de quarto
+            await QuartoInstance.updateMany({ reservas: id, _id: { $ne: instance._id } }, { $pull: { reservas: id } });
+            await QuartoInstance.updateOne({ _id: instance._id }, { $addToSet: { reservas: id } });
+            res.json({ 'message': 'success' });
+        } catch (err) {
+            next(err);
         }
     }
 ];

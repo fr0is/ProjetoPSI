@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environments/environment';
 import { Hotel } from 'src/hotel';
 import { Quarto } from 'src/quarto';
 
@@ -9,25 +10,11 @@ import { Quarto } from 'src/quarto';
 
 export class HotelService {
 
-  //appserver
-  //baseUrl = 'http://appserver.alunos.di.fc.ul.pt:3071/catalog/';
-  //locahost
-  baseUrl = 'http://localhost:3071/catalog/';
+  baseUrl = environment.apiUrl;
   hoteisUrl = this.baseUrl + 'hoteis/';
   hotelUrl = this.baseUrl + 'hoteis/';
-  quartosUrl = this.baseUrl + 'hoteis/' + sessionStorage.getItem('hotelAtual') + '/quartos/';
-  HotelId="";
-  HotelNome ="";
 
   constructor(private http: HttpClient) { }
-
-  getHotelId(){
-    return this.HotelId;
-  }
-
-  getHotelNome(){
-    return this.HotelNome;
-  }
 
   getHoteis() {
     return this.http.get(this.hoteisUrl);
@@ -44,7 +31,7 @@ export class HotelService {
   }
 
   getHotelQuarto(id: string) {
-    const url = this.quartosUrl + id;
+    const url = this.hotelUrl + sessionStorage.getItem('hotelAtual') + '/quartos/' + id;
     return this.http.get<Quarto>(url);
   }
 }

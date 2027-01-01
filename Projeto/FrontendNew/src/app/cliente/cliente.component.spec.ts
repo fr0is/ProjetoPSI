@@ -1,6 +1,8 @@
+import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { async, ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { ClienteComponent } from './cliente.component';
+import { TEST_IMPORTS } from '../testing';
 
 describe('ClienteComponent', () => {
   let component: ClienteComponent;
@@ -8,6 +10,8 @@ describe('ClienteComponent', () => {
 
   beforeEach(async(() => {
     TestBed.configureTestingModule({
+      imports: TEST_IMPORTS,
+      schemas: [ NO_ERRORS_SCHEMA ],
       declarations: [ ClienteComponent ]
     })
     .compileComponents();

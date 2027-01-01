@@ -31,7 +31,6 @@ export class ClienteListaRouteComponent implements OnInit {
   @HostListener('window:resize', ['$event'])
   getScreenSize(event?) {
         this.screenWidth = window.innerWidth;
-        console.log(this.screenWidth);
   }
 
 

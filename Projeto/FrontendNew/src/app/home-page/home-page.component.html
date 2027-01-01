@@ -6,10 +6,10 @@
                 <strong>HOTÉIS PSI</strong>
             </div>
         </div>
-        <ng-container *ngFor="let hotel of hoteis">
+        <ng-container *ngFor="let hotel of hoteis; let i = index">
             <div (click)="setHotelNomeId(hotel.nome, hotel._id)" routerLink="{{hotel.nome}}" class="hotel">
                 <div class="texto"><strong>{{hotel.nome}}</strong></div>
-                <img id="imagem" src="{{hotel.fotos[generateRandomNumber(hotel.fotos.length)]}}">
+                <img id="imagem" src="{{fotos[i]}}">
             </div>
         </ng-container>
     </div>

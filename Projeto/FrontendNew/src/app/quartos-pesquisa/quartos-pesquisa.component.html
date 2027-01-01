@@ -7,9 +7,6 @@
 <div *ngIf="dataCheckInFalta" class="alert">
     <a class="closebtn" (click)="changeStateDateErroCI()" onclick="this.parentElement.style.display='none';">&times;</a>Insira uma data de check-in!
 </div>
-<div *ngIf="dataCheckOutFalta" class="alert">
-    <a class="closebtn" (click)="changeStateDateErroCO()" onclick="this.parentElement.style.display='none';">&times;</a>Insira uma data de check-out!
-</div>
 <div class="quartos container">
     <div id="procuraQ">
         <div id="barraProcura">
@@ -53,7 +50,7 @@
                                 <ul>
                                     <li id="precos" *ngFor="let quarto of quartos;let i = index">
                                         Preço {{quarto.tipo}}: {{precoFinal[i]}}€
-                                        <button type="submit" class="btn draw-border submit" (click)="setQuarto(quarto)">Reservar</button>
+                                        <button type="submit" class="btn draw-border submit" [disabled]="!(quartosDisponiveis[i] > 0)" (click)="setQuarto(quarto)">{{quartosDisponiveis[i] > 0 ? 'Reservar' : 'Esgotado'}}</button>
                                     </li>
                                 </ul>
                             </div>

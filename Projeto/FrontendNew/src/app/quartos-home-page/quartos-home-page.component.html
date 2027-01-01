@@ -20,7 +20,7 @@
                             <p class="select-box__input-text">{{quarto.tipo}}</p>
                         </ng-template>
                     </div>
-                    <img class="select-box__icon" src="http://cdn.onlinewebfonts.com/svg/img_295694.svg" alt="Arrow Icon" aria-hidden="true" /></div>
+                    <img class="select-box__icon" src="assets/Imagens/Icones/downArrow.png" alt="Arrow Icon" aria-hidden="true" /></div>
                 <ul class="select-box__list">
                     <li *ngFor="let quarto of quartos, let i=index" value="{{quarto.tipo}}"><label (click)="mudaQuarto(quarto.tipo)" class="select-box__option" for="{{i}}" aria-hidden="aria-hidden">{{quarto.tipo}}</label></li>
                 </ul>

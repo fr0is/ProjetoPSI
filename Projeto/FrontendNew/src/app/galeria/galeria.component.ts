@@ -56,7 +56,7 @@ export class GaleriaComponent implements OnInit {
   }
 
   goTo(i){
-    window.location.href = '/hoteisPSI/'+localStorage.getItem('hotelNome')+'/galeria#lightbox-'+i;
+    window.location.href = 'hoteisPSI/' + sessionStorage.getItem('hotelNome') + '/galeria#lightbox-' + i;
   }
 
 }

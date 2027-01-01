@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environments/environment';
 import { CartaoMB } from 'src/cartaoMB';
 
 @Injectable({
@@ -7,10 +8,7 @@ import { CartaoMB } from 'src/cartaoMB';
 })
 export class CartaoMBService {
 
-  //appserver
-  //baseUrl = 'http://appserver.alunos.di.fc.ul.pt:3071/catalog/';
-  //locahost
-  baseUrl = 'http://localhost:3071/catalog/';
+  baseUrl = environment.apiUrl;
   usersUrl = this.baseUrl + 'users/';
   createUrl = this.usersUrl + 'cartao/create';
   updateUrl = this.usersUrl + 'update';

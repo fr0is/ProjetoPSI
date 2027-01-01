@@ -1,9 +1,9 @@
 <ng-container *ngIf="userAtual === null; else haUser">
-    <div>Para reservar um quarto tem de fazer login primeiro.</div>
+    <div>Para reservar um quarto tem de <a routerLink="/hoteisPSI/login-registo">fazer login</a> primeiro.</div>
 </ng-container>
 <ng-template #haUser>
     <div *ngIf="erroDatas" class="alert">
-        <a class="closebtn" (click)="changeStateDateErro()" onclick="this.parentElement.style.display='none';">&times;</a>Data de check-in não pode ser depois da data de check-out!
+        <a class="closebtn" (click)="changeStateDateErro()" onclick="this.parentElement.style.display='none';">&times;</a>A data de check-in tem de ser posterior a hoje e anterior à data de check-out!
     </div>
     <div *ngIf="erroFazerReserva" class="alert">
         <a class="closebtn" (click)="changeErroReserva()" onclick="this.parentElement.style.display='none';">&times;</a>Data não disponível para reserva! Quarto já está ocupado!
@@ -65,11 +65,11 @@
                     </div>
                     <div *ngIf="dadosCliente">
                         <div>
-                            <form ngNativeValidate [formGroup]="updateForm" (ngSubmit)="updateClienteReserva(updateForm.value)">
+                            <form *ngIf="updateForm" ngNativeValidate [formGroup]="updateForm" (ngSubmit)="updateClienteReserva(updateForm.value)">
                                 <div id="formGrid">
                                     <div class="container">
                                         <h3 class="tituloParametro">Nome</h3>
-                                        <input class="input" placeholder="Rui Barbo" pattern="[A-Za-z]{1,10}|[A-Za-z]{2,10}\s[A-Za-z]{2,10}" oninvalid="this.setCustomValidity(this.willValidate?'':'ra apenas o primeiro e último nome')" type="text" formControlName="nomeUpdate" required>
+                                        <input class="input" placeholder="Rui Barbo" pattern="[A-Za-zÀ-ÿ'.\- ]{2,60}" title="Insira apenas o primeiro e último nome" type="text" formControlName="nomeUpdate" required>
                                     </div>
                                     <div class="container">
                                         <h3 class="tituloParametro">Email</h3>
@@ -100,7 +100,7 @@
                                             <ul>
                                                 <li *ngFor="let morada of moradas; let i = index">
                                                     <input *ngIf="moradaIdFinal !== morada._id; else checked" id="op_{{i}}" class="radio r8-radio-float" type="radio" name="demo-radio-group" value="{{morada._id}}" (change)="onItemChange($event.target.value)" required/>
-                                                    <label>
+                                                    <label for="op_{{i}}">
                                                     <p><strong>Rua: </strong>{{morada.rua}}</p>
                                                     <p><strong>Código Postal: </strong>{{morada.codigoPostal}}</p>
                                                     <p><strong>Cidade: </strong>{{morada.cidade}}</p>
@@ -121,13 +121,13 @@
                         <h3 class="tituloParametro">Método de pagamento</h3>
                         <div class="container">
                             <ul id="cartoesLista">
-                                <ng-container *ngFor="let card of cartoes">
+                                <ng-container *ngFor="let card of cartoes; let i = index">
                                     <li>
-                                        <input type="radio" *ngIf="cartaoIdFinal !== card._id; else checked" value="{{card._id}}" name="card" id="f-option" (change)="onItemChangeCMB($event.target.value)" required>
+                                        <input type="radio" *ngIf="cartaoIdFinal !== card._id; else checked" value="{{card._id}}" name="card" id="f-option-{{i}}" (change)="onItemChangeCMB($event.target.value)" required>
                                         <ng-template #checked>
-                                            <input type="radio" value="{{card._id}}" name="card" id="f-option" (change)="onItemChangeCMB($event.target.value)" checked required/>
+                                            <input type="radio" value="{{card._id}}" name="card" id="f-option-{{i}}" (change)="onItemChangeCMB($event.target.value)" checked required/>
                                         </ng-template>
-                                        <label for="f-option">
+                                        <label for="f-option-{{i}}">
                                         <div style="margin-top:2%">
                                             <p><strong>Número: </strong>{{format(card.numero)}}</p>
                                             <p><strong>Validade: </strong>{{card.prazoMes}}/{{card.prazoAno}}</p>
@@ -148,7 +148,7 @@
                         </div>
                     </div>
                     <div *ngIf="final">
-                        <div id="datas" *ngIf="this.screenWidth < 768px">
+                        <div id="datas" *ngIf="this.screenWidth < 768">
                             <h2 style="text-align: center;">Dados da reserva:</h2>
                             <div id="checkInField">
                                 <h3 class="tituloParametro"><span id="checkIn">Check-In</span></h3>
@@ -177,20 +177,20 @@
                             <p><strong>NIF: </strong>{{nifFinal}}</p>
                         </div>
                         <h3 class="tituloParametro"><span>Morada</span></h3>
-                        <div class="dadosFinais">
+                        <div class="dadosFinais" *ngIf="moradaFinal">
                             <p><strong>Rua: </strong>{{moradaFinal.rua}}</p>
                             <p><strong>Código postal: </strong>{{moradaFinal.codigoPostal}}</p>
                             <p><strong>Cidade: </strong>{{moradaFinal.cidade}}</p>
                             <p><strong>País: </strong>{{moradaFinal.pais}}</p>
                         </div>
                         <h3 class="tituloParametro"><span>Método de pagamento</span></h3>
-                        <div class="dadosFinais">
+                        <div class="dadosFinais" *ngIf="cartaoFinal">
                             <p><strong>Número: </strong>{{format(cartaoFinal.numero)}}</p>
-                            <p><strong>Válido até: </strong>{{cartaoFinal.prazoMes}}/{{cartaoFinal.prazoMes}}</p>
+                            <p><strong>Válido até: </strong>{{cartaoFinal.prazoMes}}/{{cartaoFinal.prazoAno}}</p>
                             <p><strong>CVV: </strong>{{cartaoFinal.cvv}}</p>
                         </div>
                         <div class="botaoFazerReserva">
-                            <button (click)="createReserva()" type="submit" class="nextPage" class="btn draw-border submit">Reservar</button>
+                            <button (click)="createReserva()" type="button" class="btn draw-border submit">Reservar</button>
                         </div>
                     </div>
                 </div>
@@ -266,7 +266,7 @@
                 </div>
                 <div id="botoesM">
                     <button id="criarButton" type="submit" class="submit botao"><img id="botaoYesCreate" src="assets/Imagens/Icones/addGreenButton.png"></button>
-                    <button id="cancelarButton" type="submit" (click)="criarMorada();" class="submit botao"><img id="botaoCancelCreate" src="assets/Imagens/Icones/cancelButton.png"></button>
+                    <button id="cancelarButton" type="button" (click)="criarMorada();" class="submit botao"><img id="botaoCancelCreate" src="assets/Imagens/Icones/cancelButton.png"></button>
                 </div>
             </form>
         </div>
@@ -276,7 +276,7 @@
         <div id="criarCartaoContainer">
             <form ngNativeValidate [formGroup]="createCartao" (ngSubmit)="create(createCartao.value)">
                 <div id="frontCard">
-                    <img class="cartaoIcone" src="https://image.ibb.co/cZeFjx/little_square.png">
+                    <img class="cartaoIcone" src="assets/Imagens/Icones/chip.svg">
                     <div id="nrCartaoContainer">
                         <input class="nrCartao" placeholder="4330" type="text" pattern="[0-9]{4}" formControlName="numeroCartao1" required/>
                         <input class="nrCartao" placeholder="2320" type="text" pattern="[0-9]{4}" formControlName="numeroCartao2" required/>
@@ -286,14 +286,14 @@
                     <div id="bottomCardFront">
                         <div id="holder">
                             <span class="card__label">Card holder</span>
-                            <input id="cardHolder" placeholder="Rui Barbo" type="text" pattern="[a-zA-Z./]{1,.}" formControlName="nomeCartao" required/>
+                            <input id="cardHolder" placeholder="Rui Barbo" type="text" pattern="[A-Za-zÀ-ÿ'.\- ]{2,60}" formControlName="nomeCartao" required/>
                         </div>
                         <div id="dataValidade">
                             <div>
                                 <span class="card__label">VALIDO ATÉ</span>
                             </div>
-                            <input id="mesCartao" placeholder="MM" type="text" pattern="[0]{1}[0-9]{1}|11|12" formControlName="dataCartaoMes" required/><span id="anoCartao">/</span>
-                            <input id="anoCartao" placeholder="YY" type="text" pattern="[1-9]{2}" formControlName="dataCartaoAno" required/>
+                            <input id="mesCartao" placeholder="MM" type="text" pattern="0[1-9]|1[0-2]" formControlName="dataCartaoMes" required/><span id="anoCartao">/</span>
+                            <input id="anoCartao" placeholder="YY" type="text" pattern="[0-9]{2}" formControlName="dataCartaoAno" required/>
                         </div>
                     </div>
                 </div>
@@ -304,11 +304,11 @@
                         <div class="card__secret"></div>
                         <input id="cvv" type="text" placeholder="345" pattern="[0-9]{3}" formControlName="cvvCartao" required/>
                     </div>
-                    <img class="backSquare" src="https://image.ibb.co/cZeFjx/little_square.png">
+                    <img class="backSquare" src="assets/Imagens/Icones/chip.svg">
                 </div>
                 <div id="botoes">
                     <button id="criarButton" type="submit" class="submit botao"><img id="botaoYesCreate" src="assets/Imagens/Icones/addGreenButton.png"></button>
-                    <button id="cancelarButton" type="submit" (click)="criarCartao();" class="submit botao"><img id="botaoCancelCreate" src="assets/Imagens/Icones/cancelButton.png"></button>
+                    <button id="cancelarButton" type="button" (click)="criarCartao();" class="submit botao"><img id="botaoCancelCreate" src="assets/Imagens/Icones/cancelButton.png"></button>
                 </div>
             </form>
         </div>

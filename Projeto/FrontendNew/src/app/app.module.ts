@@ -3,7 +3,6 @@ import { NgModule } from '@angular/core';
 import { Ng5SliderModule } from 'ng5-slider';
 import { HttpClientModule } from '@angular/common/http';
 import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { OnCreate } from 'src/app/onCreate.directive';
 
 
 import { AppRoutingModule } from './app-routing.module';
@@ -43,7 +42,6 @@ import { ReservaQuartoComponent } from './reserva-quarto/reserva-quarto.componen
     StickyBarComponent,
     QuartosHomePageComponent,
     LoginRegistoComponent,
-    OnCreate,
     ClienteComponent,
     ClienteListaRouteComponent,
     ClienteDadosComponent,

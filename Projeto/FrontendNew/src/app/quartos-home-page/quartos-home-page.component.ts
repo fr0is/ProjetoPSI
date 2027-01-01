@@ -19,12 +19,8 @@ export class QuartosHomePageComponent implements OnInit {
    this.showQuartos();
   }
 
-  hotelId=this.hotelService.getHotelId();
-
-
   mudaQuarto (quarto: any) {
     this.selectedQuarto = quarto;
-    console.log(this.selectedQuarto);
   }
 
   showQuartos() {

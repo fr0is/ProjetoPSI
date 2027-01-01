@@ -1,9 +1,6 @@
 var Morada = require('../models/morada');
 
-const { body, validationResult } = require('express-validator/check');
-const { sanitizeBody } = require('express-validator/filter');
-
-var async = require('async');
+const { body, validationResult } = require('express-validator');
 
 exports.morada_get_email = function(req, res, next) {
     Morada.find({ 'userEmail': req.params.userEmail })
@@ -30,21 +27,19 @@ exports.morada_get = function(req, res, next) {
 exports.morada_create = [
 
     // Validate fields.
-    body('rua', 'rua must not be empty.').isLength({ min: 1 }).trim(),
-    body('codigoPostal', 'codigoPostal must not be empty.').isLength({ min: 1 }).trim(),
-    body('cidade', 'cidade must not be empty.').isLength({ min: 1 }).trim(),
-    body('pais', 'pais must not be empty.').isLength({ min: 1 }).trim(),
-    body('userEmail', 'userEmail must not be empty.').isLength({ min: 1 }).trim(),
+    body('rua', 'rua must not be empty.').trim().isLength({ min: 1 }),
+    body('codigoPostal', 'codigoPostal must not be empty.').trim().isLength({ min: 1 }),
+    body('cidade', 'cidade must not be empty.').trim().isLength({ min: 1 }),
+    body('pais', 'pais must not be empty.').trim().isLength({ min: 1 }),
+    body('userEmail', 'userEmail must not be empty.').trim().isLength({ min: 1 }),
 
-    // Sanitize fields.
-    sanitizeBody('*').escape(),
     // Process request after validation and sanitization.
     (req, res, next) => {
 
         // Extract the validation errors from a request.
         const errors = validationResult(req);
 
-        // Create a Morada object with escaped and trimmed data.
+        // Create a Morada object with trimmed data.
         var morada = new Morada({
             rua: req.body.rua,
             codigoPostal: req.body.codigoPostal,
@@ -66,16 +61,8 @@ exports.morada_create = [
 ];
 
 exports.morada_delete = function(req, res, next) {
-
-    async.parallel({
-        morada: function(callback) {
-            Morada.findById(req.body._id).exec(callback);
-        }
-    }, function(err, morada) {
+    Morada.deleteOne({ _id: req.body._id }, function(err) {
         if (err) { return next(err); }
-        Morada.deleteOne({ _id: req.body._id }, function deleteMorada(err) {
-            if (err) { return next(err); }
-            res.json({ 'message': 'success' })
-        });
+        res.json({ 'message': 'success' });
     });
 };

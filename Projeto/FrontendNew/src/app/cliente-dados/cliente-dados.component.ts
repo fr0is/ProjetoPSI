@@ -3,9 +3,7 @@ import { UserService } from '../user.service';
 import { User } from 'src/user';
 import { FormGroup, FormControl, FormArray, FormBuilder } from "@angular/forms";
 import { Router } from '@angular/router';
-import { HotelService } from '../hotel.service';
 import { CartaoMBService } from '../cartao-mb.service';
-import { Hotel } from 'src/hotel';
 import { CartaoMB } from 'src/cartaoMB';
 import { Morada } from 'src/morada';
 
@@ -45,7 +43,6 @@ export class ClienteDadosComponent implements OnInit {
     cartaoMB: [],
     reservas: []
   }
-  hotel: Hotel;
   moradas: any;
   cartoes: any;
   createCartao: FormGroup;
@@ -54,13 +51,11 @@ export class ClienteDadosComponent implements OnInit {
   apagar = false;
   criarM = false;
   apagarM = false;
-  link='hoteisPSI/' + sessionStorage.getItem('hotelNome') + '/cliente';
 
   constructor(
     private userService: UserService,
     private formBuilder: FormBuilder,
     private cartaoMBService: CartaoMBService,
-    private hotelService: HotelService,
     private router: Router
   ) { 
     this.createCartao = this.formBuilder.group({
@@ -85,7 +80,6 @@ export class ClienteDadosComponent implements OnInit {
   ngOnInit(): void {
     this.getCartoes();
     this.getUser();
-    this.getHotel();
     this.getMoradasUser();
   }
 
@@ -101,12 +95,6 @@ export class ClienteDadosComponent implements OnInit {
     });
   }
 
-  getHotel() {
-    this.hotelService.getHotel(sessionStorage.getItem("hotelAtual")).subscribe(results => {
-      this.hotel = results;
-    })
-  }
-
   criarCartao(){
     this.criar = !this.criar;
   }
@@ -119,6 +107,7 @@ export class ClienteDadosComponent implements OnInit {
     this.cartaoMBService.apagarCartao(cartao).subscribe(result => {
       if(result.message === 'success'){
         this.apagar = true;
+        this.getCartoes();
       }
     });
   }
@@ -144,7 +133,7 @@ export class ClienteDadosComponent implements OnInit {
   
     this.cartaoMBService.createCartao(this.cartaoMB).subscribe(result => {
       if(result.message === "success"){
-        window.location.href = 'hoteisPSI/' + sessionStorage.getItem('hotelNome')+'/cliente';
+        this.getCartoes();
       }else{
         alert("Ocorreu um erro a criar o cartao!");
       }
@@ -162,9 +151,9 @@ export class ClienteDadosComponent implements OnInit {
   
     this.userService.createMorada(this.morada).subscribe(result => {
       if(result.message === "success"){
-        window.location.href = 'hoteisPSI/' + sessionStorage.getItem('hotelNome')+'/cliente';
+        this.getMoradasUser();
       }else{
-        alert("Ocorreu um erro a criar o cartao!");
+        alert("Ocorreu um erro a criar a morada!");
       }
     });
   }
@@ -179,6 +168,7 @@ export class ClienteDadosComponent implements OnInit {
     this.userService.apagarMorada(morada).subscribe(result => {
       if(result.message === 'success'){
         this.apagarM = true;
+        this.getMoradasUser();
       }
     });
   }

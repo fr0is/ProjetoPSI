@@ -2,8 +2,6 @@ import { Component, OnInit } from '@angular/core';
 import { HotelService } from '../hotel.service';
 import { Hotel } from 'src/hotel';
 import { ActivatedRoute } from "@angular/router";
-import { UserService } from '../user.service';
-import { User } from 'src/user';
 
 @Component({
   selector: 'app-top-bar-hotel',
@@ -32,23 +30,9 @@ export class TopBarHotelComponent implements OnInit {
 
     cliente = "";
 
-    userAtual: User = {
-      _id: "",
-      nome: "",
-      email: "",
-      password: "",
-      indicativo: "",
-      telefone: "",
-      nif: "",
-      morada: [],
-      cartaoMB: [],
-      reservas: []
-    };
-
   constructor(
     private route: ActivatedRoute,
-    private hotelService: HotelService,
-    private userService: UserService
+    private hotelService: HotelService
   ) { }
 
   ngOnInit(): void {
@@ -58,9 +42,6 @@ export class TopBarHotelComponent implements OnInit {
 
   getUserAtual(){
     this.cliente = localStorage.getItem('cliente');
-    this.userService.getUser(localStorage.getItem('userAtual')).subscribe(user => {
-      this.userAtual = user[0];
-    }); 
   }
 
   getHotel() {

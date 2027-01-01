@@ -1,6 +1,6 @@
 <div class="topo">
     <div class="logo">
-        <img routerLink="/" id="logoImg" src="{{hotel.fotoPath}}logo.png">
+        <img *ngIf="hotel.fotoPath" routerLink="/" id="logoImg" src="{{hotel.fotoPath}}logo.png">
     </div>
     <div class="nomeHotel" routerLink="../{{hotel.nome}}">
         {{hotel.nome}}
@@ -9,7 +9,7 @@
         <a routerLink="./quartos" class="topNavA">Quartos</a>
         <a routerLink="./galeria" class="topNavA">Fotos</a>
         <a class="topNavA1">|</a>
-        <a *ngIf="cliente === null;else dadosCliente" href="hoteisPSI/login-registo" class="topNavA">Login</a>
+        <a *ngIf="cliente === null;else dadosCliente" routerLink="/hoteisPSI/login-registo" class="topNavA">Login</a>
         <ng-template #dadosCliente>
             <a class=" topNavA " routerLink="./cliente">Perfil</a>
         </ng-template>
